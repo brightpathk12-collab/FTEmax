@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HCSD FTE Maximization Dashboard v3</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+    <style>
+        :root {
+            --bg-primary: #f0f2f5;
+            --bg-card: #ffffff;
+            --bg-header: #1a237e;
+            --bg-header-accent: #283593;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            --text-on-dark: #ffffff;
+            --color-ela: #1565C0;
+            --color-math: #E65100;
+            --color-both: #6A1B9A;
+            --color-success: #2E7D32;
+            --color-warning: #F57F17;
+            --color-danger: #C62828;
+            --color-info: #0277BD;
+            --gap: 16px;
+            --radius: 10px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .dashboard-container {
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: var(--gap);
+        }
+
+        .dashboard-header {
+            background: linear-gradient(135deg, var(--bg-header) 0%, var(--bg-header-accent) 100%);
+            color: var(--text-on-dark);
+            padding: 20px 28px;
+            border-radius: var(--radius);
+            margin-bottom: var(--gap);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header-title h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .header-title p {
+            font-size: 13px;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .filter-group label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            opacity: 0.7;
+        }
+
+        .filter-group select {
+            padding: 6px 12px;
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 6px;
+            background: rgba(255,255,255,0.12);
+            color: var(--text-on-dark);
+            font-size: 13px;
+            cursor: pointer;
+            min-width: 150px;
+        }
+
+        .filter-group select option { background: #1a237e; color: #fff; }
+
+        /* Tab navigation */
+        .tab-nav {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-card);
+            padding: 6px;
+            border-radius: var(--radius);
+            margin-bottom: var(--gap);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+            text-align: center;
+        }
+
+        .tab-btn:hover { background: #f0f2f5; color: var(--text-primary); }
+        .tab-btn.active { background: var(--bg-header); color: #fff; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* KPI cards */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--gap);
+            margin-bottom: var(--gap);
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            border-left: 4px solid #ccc;
+        }
+
+        .kpi-card.ela { border-left-color: var(--color-ela); }
+        .kpi-card.math { border-left-color: var(--color-math); }
+        .kpi-card.funding { border-left-color: var(--color-success); }
+        .kpi-card.alert { border-left-color: var(--color-danger); }
+        .kpi-card.info { border-left-color: var(--color-info); }
+
+        .kpi-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 6px;
+        }
+
+        .kpi-value {
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Chart containers */
+        .chart-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            gap: var(--gap);
+            margin-bottom: var(--gap);
+        }
+
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        .chart-container h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        .chart-container canvas { max-height: 320px; }
+
+        /* Data tables */
+        .table-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            margin-bottom: var(--gap);
+            overflow-x: auto;
+        }
+
+        .table-section h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .table-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .search-input {
+            padding: 8px 14px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            width: 280px;
+            max-width: 100%;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary { background: var(--bg-header); color: #fff; }
+        .btn-primary:hover { background: var(--bg-header-accent); }
+        .btn-success { background: var(--color-success); color: #fff; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #ddd;
+            color: var(--text-primary);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .data-table thead th {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 2px solid #dee2e6;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .data-table thead th:hover { color: var(--text-primary); background: #f8f9fa; }
+
+        .data-table tbody td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .data-table tbody tr:hover { background: #f8f9fa; }
+
+        /* Status badges */
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-danger { background: #ffebee; color: var(--color-danger); }
+        .badge-warning { background: #fff8e1; color: #E65100; }
+        .badge-success { background: #e8f5e9; color: var(--color-success); }
+        .badge-info { background: #e3f2fd; color: var(--color-info); }
+        .badge-ela { background: #e3f2fd; color: var(--color-ela); }
+        .badge-math { background: #fff3e0; color: var(--color-math); }
+        .badge-both { background: #f3e5f5; color: var(--color-both); }
+        .badge-swd { background: #fce4ec; color: #880E4F; }
+        .badge-gifted { background: #e8eaf6; color: #283593; }
+        .badge-esol { background: #e0f2f1; color: #00695C; }
+        .badge-ctae { background: #fff3e0; color: #E65100; }
+
+        .pop-indicator {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+        .pop-swd { background: #fce4ec; color: #880E4F; }
+        .pop-gifted { background: #e8eaf6; color: #283593; }
+        .pop-esol { background: #e0f2f1; color: #00695C; }
+        .pop-ctae { background: #fff3e0; color: #E65100; }
+        .pop-title1 { background: #f3e5f5; color: #6A1B9A; }
+
+        .section-divider {
+            border: none;
+            border-top: 2px solid #e0e0e0;
+            margin: 24px 0;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .section-header h2 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .section-header .section-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* Action items */
+        .action-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: #fff8e1;
+            border-left: 3px solid var(--color-warning);
+            border-radius: 0 6px 6px 0;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .action-item.critical {
+            background: #ffebee;
+            border-left-color: var(--color-danger);
+        }
+
+        .action-icon { font-size: 16px; flex-shrink: 0; }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .pagination button {
+            padding: 6px 14px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination button:not(:disabled):hover { background: #f0f2f5; }
+
+        .page-btns { display: flex; gap: 4px; }
+
+        /* Tooltip */
+        .info-tip {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            background: #e3f2fd;
+            color: var(--color-info);
+            border-radius: 50%;
+            text-align: center;
+            font-size: 10px;
+            line-height: 16px;
+            cursor: help;
+            position: relative;
+        }
+
+        .info-tip:hover::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 100;
+            max-width: 300px;
+            white-space: normal;
+        }
+
+        /* Legend strip */
+        .legend-strip {
+            display: flex;
+            gap: 20px;
+            margin-bottom: var(--gap);
+            font-size: 12px;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* Footer */
+        .dashboard-footer {
+            text-align: center;
+            padding: 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Print */
+        @media print {
+            body { background: #fff; }
+            .filters, .tab-nav, .search-input, .btn, .pagination { display: none; }
+            .tab-content { display: block !important; page-break-inside: avoid; }
+            .chart-container { break-inside: avoid; }
+            .kpi-card { border: 1px solid #ddd; box-shadow: none; }
+        }
+
+        @media (max-width: 768px) {
+            .header-top { flex-direction: column; align-items: flex-start; }
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+            .chart-row { grid-template-columns: 1fr; }
+            .tab-btn { padding: 8px 12px; font-size: 12px; }
+        }
+
+        /* Progress bar for cap */
+        .cap-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .cap-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="header-top">
+            <div class="header-title">
+                <h1>Houston County School District &mdash; FTE Maximization Dashboard</h1>
+                <p>EIP (K-5) &amp; REP (6-12) Eligibility &amp; Scheduling Audit &bull; Math &amp; ELA &bull; SWD &bull; Gifted &bull; ESOL &bull; CTAE &bull; Sample Data</p>
+            </div>
+            <div class="filters">
+                <div class="filter-group">
+                    <label>School</label>
+                    <select id="filter-school" onchange="dashboard.applyFilters()">
+                        <option value="all">All Schools</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Grade</label>
+                    <select id="filter-grade" onchange="dashboard.applyFilters()">
+                        <option value="all">All Grades</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Content Area</label>
+                    <select id="filter-content" onchange="dashboard.applyFilters()">
+                        <option value="all">All</option>
+                        <option value="ELA">ELA</option>
+                        <option value="Math">Math</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Status</label>
+                    <select id="filter-status" onchange="dashboard.applyFilters()">
+                        <option value="all">All</option>
+                        <option value="Correctly Coded">Correctly Coded</option>
+                        <option value="Needs Recoding">Needs Recoding</option>
+                        <option value="Not Enrolled">Not Enrolled</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('overview')">District Overview</button>
+        <button class="tab-btn" onclick="switchTab('school')">School Detail</button>
+        <button class="tab-btn" onclick="switchTab('students')">Student Actions</button>
+        <button class="tab-btn" onclick="switchTab('funding')">Funding Impact</button>
+        <button class="tab-btn" onclick="switchTab('populations')">Special Populations</button>
+    </div>
+
+    <!-- TAB 1: District Overview -->
+    <div class="tab-content active" id="tab-overview">
+        <div class="kpi-row" id="kpi-overview"></div>
+
+        <div class="chart-row">
+            <div class="chart-container">
+                <h3>Eligible Students by School &mdash; ELA vs Math</h3>
+                <canvas id="chart-school-eligible"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>Coding Status Distribution</h3>
+                <canvas id="chart-coding-status"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-row">
+            <div class="chart-container">
+                <h3>Eligibility by Grade Level</h3>
+                <canvas id="chart-grade-eligible"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>Qualifying Assessment Sources</h3>
+                <canvas id="chart-assessment-sources"></canvas>
+            </div>
+        </div>
+
+        <div class="table-section">
+            <h3>School-Level Summary</h3>
+            <div id="school-summary-table"></div>
+        </div>
+    </div>
+
+    <!-- TAB 2: School Detail -->
+    <div class="tab-content" id="tab-school">
+        <div class="kpi-row" id="kpi-school"></div>
+
+        <div class="chart-row">
+            <div class="chart-container">
+                <h3>Grade-Level Breakdown: Eligible vs Coded</h3>
+                <canvas id="chart-school-grade"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>REP/EIP Population Cap Utilization</h3>
+                <canvas id="chart-cap-util"></canvas>
+            </div>
+        </div>
+
+        <div class="table-section">
+            <h3>Grade-Level Detail</h3>
+            <div id="school-grade-table"></div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Student Actions -->
+    <div class="tab-content" id="tab-students">
+        <div class="kpi-row" id="kpi-students"></div>
+
+        <div class="table-section">
+            <div class="table-toolbar">
+                <h3>Student-Level Action Items</h3>
+                <div style="display:flex;gap:8px;">
+                    <input type="text" class="search-input" id="student-search" placeholder="Search by student name or ID..." oninput="dashboard.renderStudentTable()">
+                    <button class="btn btn-primary" onclick="dashboard.exportCSV()">Export CSV</button>
+                </div>
+            </div>
+            <div id="student-action-table"></div>
+            <div class="pagination" id="student-pagination"></div>
+        </div>
+    </div>
+
+    <!-- TAB 4: Funding Impact -->
+    <div class="tab-content" id="tab-funding">
+        <div class="kpi-row" id="kpi-funding"></div>
+
+        <div class="chart-row">
+            <div class="chart-container">
+                <h3>Estimated Revenue at Risk by School</h3>
+                <canvas id="chart-revenue-risk"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>Funding Capture Rate by Program</h3>
+                <canvas id="chart-capture-rate"></canvas>
+            </div>
+        </div>
+
+        <div class="table-section">
+            <h3>Funding Impact by School</h3>
+            <div id="funding-table"></div>
+        </div>
+
+        <div class="table-section" style="background:#fffde7;">
+            <h3>Configurable Funding Parameters <span class="info-tip" data-tip="Adjust these values to match your district's current QBE allotment sheet. Values update the funding impact calculations in real time.">?</span></h3>
+            <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">These values are based on Georgia FY2026 QBE estimates. Adjust to match your district's allotment sheet.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">
+                <div>
+                    <label style="font-size:12px;font-weight:600;">FTE Funding Amount at Weight 1.0 <span class="info-tip" data-tip="The per-FTE state QBE allotment for a general education student (weight 1.0). Find this on your district's QBE Allotment Sheet under direct instructional costs. Update with your district's actual figure for accurate projections.">?</span></label>
+                    <input type="number" id="param-base-fte" value="2908" step="1" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px;" onchange="dashboard.recalcFunding()">
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:600;">EIP Weight <span class="info-tip" data-tip="QBE program weight for Early Intervention Program. Multiplied by the base FTE amount to calculate EIP funding per student.">?</span></label>
+                    <input type="number" id="param-eip-weight" value="1.3012" step="0.0001" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px;" onchange="dashboard.recalcFunding()">
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:600;">REP Weight <span class="info-tip" data-tip="QBE program weight for Remedial Education Program. Multiplied by the base FTE amount to calculate REP funding per student.">?</span></label>
+                    <input type="number" id="param-rep-weight" value="1.3012" step="0.0001" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px;" onchange="dashboard.recalcFunding()">
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:600;">General Ed Weight (baseline)</label>
+                    <input type="number" id="param-gen-weight" value="1.0000" step="0.0001" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px;" onchange="dashboard.recalcFunding()">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 5: Special Populations Audit -->
+    <div class="tab-content" id="tab-populations">
+        <!-- SWD Section -->
+        <div class="section-header">
+            <h2>Students with Disabilities (SWD)</h2>
+            <span class="section-badge badge-swd">IEP &bull; .8/.9 Coding</span>
+        </div>
+        <div class="kpi-row" id="kpi-swd"></div>
+        <div class="chart-row">
+            <div class="chart-container">
+                <h3>SWD Coding Status by School</h3>
+                <canvas id="chart-swd-school"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>SWD Subject Coverage (.8/.9)</h3>
+                <canvas id="chart-swd-subjects"></canvas>
+            </div>
+        </div>
+        <div class="table-section">
+            <h3>SWD Coding Action Items</h3>
+            <div id="swd-action-table"></div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- Gifted Section -->
+        <div class="section-header">
+            <h2>Gifted Education</h2>
+            <span class="section-badge badge-gifted">Gifted &bull; .2 Coding</span>
+        </div>
+        <div class="kpi-row" id="kpi-gifted"></div>
+        <div class="chart-row">
+            <div class="chart-container">
+                <h3>Gifted Coding Status by School</h3>
+                <canvas id="chart-gifted-school"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>Gifted Qualification Source</h3>
+                <canvas id="chart-gifted-source"></canvas>
+            </div>
+        </div>
+        <div class="table-section">
+            <h3>Gifted Coding Action Items</h3>
+            <div id="gifted-action-table"></div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- ESOL Section -->
+        <div class="section-header">
+            <h2>English to Speakers of Other Languages (ESOL)</h2>
+            <span class="section-badge badge-esol">ESOL &bull; Program Code</span>
+        </div>
+        <div class="kpi-row" id="kpi-esol"></div>
+        <div class="chart-row">
+            <div class="chart-container">
+                <h3>ESOL Students by School</h3>
+                <canvas id="chart-esol-school"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>ESOL Program Coding Status</h3>
+                <canvas id="chart-esol-status"></canvas>
+            </div>
+        </div>
+        <div class="table-section">
+            <h3>ESOL Coding Action Items</h3>
+            <div id="esol-action-table"></div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- CTAE Section -->
+        <div class="section-header">
+            <h2>Career, Technical &amp; Agricultural Education (CTAE)</h2>
+            <span class="section-badge badge-ctae">CTAE &bull; .4/.5/.7 Coding</span>
+        </div>
+        <div class="kpi-row" id="kpi-ctae"></div>
+        <div class="chart-row">
+            <div class="chart-container">
+                <h3>CTAE Students by School</h3>
+                <canvas id="chart-ctae-school"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>CTAE Course Type Distribution</h3>
+                <canvas id="chart-ctae-types"></canvas>
+            </div>
+        </div>
+        <div class="table-section">
+            <h3>CTAE Coding Action Items</h3>
+            <div id="ctae-action-table"></div>
+        </div>
+    </div>
+
+    <div class="dashboard-footer">
+        <strong>Houston County School District</strong> &bull; FTE Maximization Dashboard v3 &bull; Sample Data for Planning Purposes<br>
+        Built from GaDOE EIP Guidelines 2025-2026, REP Guidelines 2025-2026, State-Funded Course List (SBOE 160-4-2-.20), and HCSD FTE Training materials.<br>
+        Data as of: <span id="data-date"></span>
+    </div>
+</div>
+
+<script>
+// =====================================================================
+// SAMPLE DATA GENERATOR
+// Produces realistic dummy data for Houston County schools
+// =====================================================================
+const SCHOOLS = [
+    // Elementary (K-5) - EIP eligible | Title I status from FY26 Title I School Listing
+    { name: "Bonaire Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 620, isTitle1: false },
+    { name: "Centerville Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 580, isTitle1: true },
+    { name: "Eagle Springs Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 545, isTitle1: true },
+    { name: "Hilltop Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 510, isTitle1: false },
+    { name: "Kings Chapel Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 490, isTitle1: false },
+    { name: "Lake Joy Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 535, isTitle1: false },
+    { name: "Lindsey Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 600, isTitle1: false },
+    { name: "Morningside Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 475, isTitle1: true },
+    { name: "Mossy Creek Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 560, isTitle1: false },
+    { name: "Parkwood Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 520, isTitle1: true },
+    { name: "Pearl Stephens Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 485, isTitle1: true },
+    { name: "Quail Run Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 505, isTitle1: true },
+    { name: "Russell Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 540, isTitle1: true },
+    { name: "Shirley Hills Elementary", level: "Elementary", grades: ["K","1","2","3","4","5"], enrollment: 570, isTitle1: true },
+    // Middle (6-8) - REP eligible | Title I schools: 1 data point needed (Title I status counts as qualifying criterion)
+    { name: "Bonaire Middle", level: "Middle", grades: ["6","7","8"], enrollment: 780, isTitle1: false },
+    { name: "Huntington Middle", level: "Middle", grades: ["6","7","8"], enrollment: 820, isTitle1: true },
+    { name: "Langston Road Middle", level: "Middle", grades: ["6","7","8"], enrollment: 760, isTitle1: false },
+    { name: "Matt Arthur Middle", level: "Middle", grades: ["6","7","8"], enrollment: 710, isTitle1: false },
+    { name: "Mossy Creek Middle", level: "Middle", grades: ["6","7","8"], enrollment: 690, isTitle1: false },
+    { name: "Northside Middle", level: "Middle", grades: ["6","7","8"], enrollment: 740, isTitle1: true },
+    { name: "Perry Middle", level: "Middle", grades: ["6","7","8"], enrollment: 800, isTitle1: false },
+    // High (9-12) - REP eligible | Title I schools: 1 data point needed
+    { name: "Houston County High", level: "High", grades: ["9","10","11","12"], enrollment: 1450, isTitle1: false },
+    { name: "Northside High", level: "High", grades: ["9","10","11","12"], enrollment: 1380, isTitle1: true },
+    { name: "Perry High", level: "High", grades: ["9","10","11","12"], enrollment: 1320, isTitle1: false },
+    { name: "Veterans High", level: "High", grades: ["9","10","11","12"], enrollment: 1520, isTitle1: false },
+    { name: "Warner Robins High", level: "High", grades: ["9","10","11","12"], enrollment: 1560, isTitle1: true }
+];
+
+const FIRST_NAMES = ["Jaylen","Aaliyah","Marcus","Destiny","Elijah","Kehlani","Xavier","Brianna","Caleb","Zaria","Noah","Imani","Aiden","Savannah","Ethan","Kiara","Mason","Layla","Liam","Nevaeh","Jaxon","Amira","Carter","Ariana","Isaiah","Skylar","Kai","Maya","Jaden","Mia","Tyler","Jasmine","Logan","Brooklyn","Micah","Camila","Tristan","Aria","Devon","Luna","Chris","Harper","Ryan","Zoey","Brandon","Willow","Jordan","Serenity","Chase","Nyla","Darius","Faith","Avery","Grace","Andre","Riley","Cameron","Jade","Devin","Autumn","Malik","Peyton","Justin","Kennedy","Tre","London","Omari","Sydney","Jace","Chloe"];
+const LAST_NAMES = ["Johnson","Williams","Smith","Brown","Jones","Davis","Jackson","Wilson","Thomas","Moore","Taylor","Anderson","White","Harris","Martin","Thompson","Robinson","Clark","Lewis","Walker","Hall","Allen","Young","King","Wright","Hill","Scott","Green","Adams","Baker","Carter","Mitchell","Turner","Phillips","Campbell","Parker","Evans","Edwards","Collins","Stewart","Morris","Reed","Cook","Morgan","Bell","Murphy","Bailey","Rivera","Cooper","Richardson"];
+
+const ASSESSMENTS = {
+    "K": { ELA: ["GKIDS Readiness", "Amira", "i-Ready", "MAP"], Math: ["GKIDS Readiness", "i-Ready", "MAP"] },
+    "1": { ELA: ["GKIDS 2.0", "Amira", "i-Ready", "MAP"], Math: ["GKIDS 2.0", "i-Ready", "MAP"] },
+    "2": { ELA: ["Amira", "i-Ready", "MAP"], Math: ["i-Ready", "MAP"] },
+    "3": { ELA: ["Amira", "i-Ready", "MAP", "Georgia Milestones"], Math: ["i-Ready", "MAP", "Georgia Milestones"] },
+    "4": { ELA: ["Amira", "i-Ready", "MAP", "Georgia Milestones"], Math: ["i-Ready", "MAP", "Georgia Milestones"] },
+    "5": { ELA: ["Amira", "i-Ready", "MAP", "Georgia Milestones"], Math: ["i-Ready", "MAP", "Georgia Milestones"] },
+    "6": { ELA: ["MAP", "Georgia Milestones", "Transcript"], Math: ["MAP", "Georgia Milestones", "Transcript"] },
+    "7": { ELA: ["MAP", "Georgia Milestones", "Transcript"], Math: ["MAP", "Georgia Milestones", "Transcript"] },
+    "8": { ELA: ["MAP", "Georgia Milestones", "Transcript"], Math: ["MAP", "Georgia Milestones", "Transcript"] },
+    "9": { ELA: ["Georgia Milestones EOC", "MAP", "Transcript"], Math: ["Georgia Milestones EOC", "MAP", "Transcript"] },
+    "10": { ELA: ["Georgia Milestones EOC", "MAP", "Transcript"], Math: ["Georgia Milestones EOC", "MAP", "Transcript"] },
+    "11": { ELA: ["Georgia Milestones EOC", "MAP", "Transcript"], Math: ["Georgia Milestones EOC", "MAP", "Transcript"] },
+    "12": { ELA: ["Georgia Milestones EOC", "MAP", "Transcript"], Math: ["Georgia Milestones EOC", "MAP", "Transcript"] }
+};
+
+// ELA course codes by grade
+const COURSE_CODES = {
+    "K":  { ELA: "23.00100", Math: "27.00100" },
+    "1":  { ELA: "23.00200", Math: "27.00200" },
+    "2":  { ELA: "23.00300", Math: "27.00300" },
+    "3":  { ELA: "23.00400", Math: "27.00400" },
+    "4":  { ELA: "23.00500", Math: "27.00500" },
+    "5":  { ELA: "23.00600", Math: "27.00600" },
+    "6":  { ELA: "23.01100", Math: "27.01100" },
+    "7":  { ELA: "23.01200", Math: "27.01200" },
+    "8":  { ELA: "23.01300", Math: "27.01300" },
+    "9":  { ELA: "23.06100", Math: "27.09900" },
+    "10": { ELA: "23.06200", Math: "27.09710" },
+    "11": { ELA: "23.06300", Math: "27.09720" },
+    "12": { ELA: "23.06400", Math: "27.07100" }
+};
+
+function seededRandom(seed) {
+    let s = seed;
+    return function() {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+    };
+}
+
+// CTAE Pathway names for high school
+const CTAE_PATHWAYS = [
+    "Business & Technology", "Healthcare Science", "Engineering & Technology",
+    "Culinary Arts", "Audio/Video Tech & Film", "Cybersecurity",
+    "Welding", "Automotive Technology", "Education & Training",
+    "Law & Public Safety", "Agriculture Mechanics", "Computer Science"
+];
+
+function generateStudentData() {
+    const rng = seededRandom(42);
+    const students = [];
+    let idCounter = 100001;
+
+    SCHOOLS.forEach(school => {
+        const program = school.level === "Elementary" ? "EIP" : "REP";
+        const eligRate = 0.12 + rng() * 0.16;
+
+        school.grades.forEach(grade => {
+            const gradeEnroll = Math.round(school.enrollment / school.grades.length);
+            const numEligible = Math.round(gradeEnroll * eligRate);
+
+            for (let i = 0; i < numEligible; i++) {
+                const firstName = FIRST_NAMES[Math.floor(rng() * FIRST_NAMES.length)];
+                const lastName = LAST_NAMES[Math.floor(rng() * LAST_NAMES.length)];
+                const studentId = `GTID${idCounter++}`;
+
+                // --- Special population flags ---
+                // SWD: ~13% of students
+                const isSWD = rng() < 0.13;
+                let swdSubjects = []; // Which subjects are covered by .8/.9
+                if (isSWD) {
+                    const swdRoll = rng();
+                    if (swdRoll < 0.35) swdSubjects = ["Math"];
+                    else if (swdRoll < 0.65) swdSubjects = ["ELA"];
+                    else swdSubjects = ["ELA", "Math"];
+                }
+                // SWD coding: 70% correctly coded .8/.9, 30% coding issue
+                const swdCorrectlyCoded = isSWD ? rng() < 0.70 : true;
+
+                // Gifted: ~9% of students (generally not also EIP/REP eligible)
+                const isGifted = !isSWD && rng() < 0.09;
+                const giftedSource = isGifted ? (rng() < 0.55 ? "MAP >= 90th %ile" : "Gifted Test") : null;
+                const giftedCorrectlyCoded = isGifted ? rng() < 0.72 : true;
+
+                // ESOL: ~10% of students (can overlap with EIP/REP)
+                const isESOL = rng() < 0.10;
+                const esolCorrectlyCoded = isESOL ? rng() < 0.75 : true;
+
+                // CTAE: ~28% of 9-12, ~15% of 6-8
+                const gradeNum = grade === "K" ? 0 : parseInt(grade);
+                const ctaeRate = gradeNum >= 9 ? 0.28 : gradeNum >= 6 ? 0.15 : 0;
+                const isCTAE = rng() < ctaeRate;
+                const ctaeTypeRoll = rng();
+                const ctaeType = isCTAE ? (ctaeTypeRoll < 0.45 ? "One-Hour Lab (.4)" : ctaeTypeRoll < 0.75 ? "Two-Hour Lab (.5)" : "Work-Based Learning (.7)") : null;
+                const ctaePathway = isCTAE ? CTAE_PATHWAYS[Math.floor(rng() * CTAE_PATHWAYS.length)] : null;
+                const ctaeCorrectlyCoded = isCTAE ? rng() < 0.80 : true;
+
+                // Determine EIP/REP content areas
+                const roll = rng();
+                let areas;
+                if (roll < 0.35) areas = ["ELA"];
+                else if (roll < 0.65) areas = ["Math"];
+                else areas = ["ELA", "Math"];
+
+                areas.forEach(area => {
+                    // SWD per-subject exclusion: if student is .8/.9 in THIS subject,
+                    // they CANNOT also be EIP/REP for this subject
+                    const swdBlocksThisArea = isSWD && swdSubjects.includes(area);
+
+                    // Pick qualifying assessments
+                    // Title I middle/high schools: receiving Title I services counts as one
+                    // qualifying criterion, so students only need 1 additional data point
+                    const availAssessments = ASSESSMENTS[grade][area];
+                    const isTitle1REP = school.isTitle1 && program === "REP";
+                    const baseQual = isTitle1REP ? 1 : 2;
+                    const numQual = baseQual + (rng() < 0.4 ? 1 : 0);
+                    const quals = [];
+                    if (isTitle1REP) quals.push("Title I, Part A (school-level)");
+                    const shuffled = [...availAssessments].sort(() => rng() - 0.5);
+                    for (let q = 0; q < Math.min(isTitle1REP ? numQual - 1 : numQual, shuffled.length); q++) {
+                        quals.push(shuffled[q]);
+                    }
+
+                    // Course coding for EIP/REP
+                    const baseCode = COURSE_CODES[grade][area];
+                    let currentCode, codingStatus, correctCode;
+
+                    if (swdBlocksThisArea) {
+                        // This student's IEP covers this subject — no EIP/REP here
+                        // They should be coded .8 or .9, not .1
+                        correctCode = baseCode.replace(/\.0/, ".8");
+                        if (swdCorrectlyCoded) {
+                            currentCode = correctCode;
+                            codingStatus = "Correctly Coded";
+                        } else {
+                            currentCode = baseCode; // coded .0 incorrectly
+                            codingStatus = "Needs Recoding";
+                        }
+                    } else if (isGifted) {
+                        // Gifted student — should be coded .2
+                        correctCode = baseCode.replace(/\.0/, ".2");
+                        if (giftedCorrectlyCoded) {
+                            currentCode = correctCode;
+                            codingStatus = "Correctly Coded";
+                        } else {
+                            currentCode = baseCode;
+                            codingStatus = "Needs Recoding";
+                        }
+                    } else {
+                        // Standard EIP/REP eligible
+                        correctCode = baseCode.replace(/\.0/, ".1");
+                        const codeRoll = rng();
+                        if (codeRoll < 0.60) {
+                            currentCode = correctCode;
+                            codingStatus = "Correctly Coded";
+                        } else if (codeRoll < 0.85) {
+                            currentCode = baseCode;
+                            codingStatus = "Needs Recoding";
+                        } else {
+                            currentCode = "None";
+                            codingStatus = "Not Enrolled";
+                        }
+                    }
+
+                    // EIP/REP model (only for non-SWD-blocked, non-gifted students)
+                    let model = "N/A";
+                    if (!swdBlocksThisArea && !isGifted) {
+                        if (program === "EIP") {
+                            const mRoll = rng();
+                            if (mRoll < 0.4) model = "Augmented";
+                            else if (mRoll < 0.65) model = "Pull-Out";
+                            else if (mRoll < 0.85) model = "Self-Contained";
+                            else model = "Innovative";
+                        } else {
+                            const mRoll = rng();
+                            if (mRoll < 0.45) model = "Reduced Class Size";
+                            else if (mRoll < 0.75) model = "Augmented";
+                            else if (mRoll < 0.9) model = "Innovative";
+                            else model = "Parallel Block";
+                        }
+                    }
+
+                    let maxSegments = 1;
+                    if (!swdBlocksThisArea && !isGifted) {
+                        if (program === "EIP") {
+                            if (model === "Augmented" || model === "Pull-Out") maxSegments = areas.length === 2 ? 2 : 1;
+                            else maxSegments = areas.length === 2 ? 4 : 2;
+                        } else {
+                            maxSegments = areas.length === 2 ? 2 : 1;
+                        }
+                    }
+                    const segments = codingStatus === "Correctly Coded" ? (1 + Math.floor(rng() * maxSegments)) : 0;
+
+                    // Determine the "population type" for this record
+                    let populationType = "EIP/REP";
+                    if (swdBlocksThisArea) populationType = "SWD";
+                    else if (isGifted) populationType = "Gifted";
+
+                    students.push({
+                        studentId,
+                        firstName,
+                        lastName,
+                        name: `${lastName}, ${firstName}`,
+                        school: school.name,
+                        schoolLevel: school.level,
+                        grade,
+                        gradeNum,
+                        program,
+                        contentArea: area,
+                        qualifyingAssessments: quals.join("; "),
+                        numQualifiers: quals.length,
+                        currentCode,
+                        correctCode,
+                        codingStatus,
+                        model,
+                        segments,
+                        gradeEnrollment: gradeEnroll,
+                        schoolEnrollment: school.enrollment,
+                        // Special population fields
+                        isSWD,
+                        swdSubjects,
+                        swdCorrectlyCoded,
+                        isGifted,
+                        giftedSource,
+                        giftedCorrectlyCoded,
+                        isESOL,
+                        esolCorrectlyCoded,
+                        isCTAE,
+                        ctaeType,
+                        ctaePathway,
+                        ctaeCorrectlyCoded,
+                        populationType,
+                        isTitle1: school.isTitle1,
+                        isTitle1REP: school.isTitle1 && program === "REP"
+                    });
+                });
+            }
+        });
+    });
+
+    return students;
+}
+
+const DATA = generateStudentData();
+
+// =====================================================================
+// DASHBOARD CLASS
+// =====================================================================
+class FTEDashboard {
+    constructor(data) {
+        this.rawData = data;
+        this.filteredData = data;
+        this.charts = {};
+        this.studentPage = 0;
+        this.studentPageSize = 50;
+        this.studentSortCol = 'name';
+        this.studentSortDir = 'asc';
+        this.init();
+    }
+
+    init() {
+        this.populateFilters();
+        this.applyFilters();
+        document.getElementById('data-date', new Date().toLocaleDateString());
+        document.getElementById('data-date').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    populateFilters() {
+        const schoolSelect = document.getElementById('filter-school');
+        const gradeSelect = document.getElementById('filter-grade');
+        const schools = [...new Set(this.rawData.map(d => d.school))].sort();
+        const grades = [...new Set(this.rawData.map(d => d.grade))].sort((a, b) => {
+            const aNum = a === "K" ? -1 : parseInt(a);
+            const bNum = b === "K" ? -1 : parseInt(b);
+            return aNum - bNum;
+        });
+        schools.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s; opt.textContent = s;
+            schoolSelect.appendChild(opt);
+        });
+        grades.forEach(g => {
+            const opt = document.createElement('option');
+            opt.value = g; opt.textContent = g === "K" ? "Kindergarten" : `Grade ${g}`;
+            gradeSelect.appendChild(opt);
+        });
+    }
+
+    applyFilters() {
+        const school = document.getElementById('filter-school').value;
+        const grade = document.getElementById('filter-grade').value;
+        const content = document.getElementById('filter-content').value;
+        const status = document.getElementById('filter-status').value;
+
+        this.filteredData = this.rawData.filter(row => {
+            if (school !== 'all' && row.school !== school) return false;
+            if (grade !== 'all' && row.grade !== grade) return false;
+            if (content !== 'all' && row.contentArea !== content) return false;
+            if (status !== 'all' && row.codingStatus !== status) return false;
+            return true;
+        });
+
+        this.studentPage = 0;
+        this.renderAll();
+    }
+
+    renderAll() {
+        this.renderOverviewKPIs();
+        this.renderOverviewCharts();
+        this.renderSchoolSummaryTable();
+        this.renderSchoolTab();
+        this.renderStudentKPIs();
+        this.renderStudentTable();
+        this.renderFundingTab();
+        this.renderSpecialPopulations();
+    }
+
+    // --- OVERVIEW TAB ---
+    renderOverviewKPIs() {
+        const d = this.filteredData;
+        // Unique students by ID+content area
+        const uniqueStudents = new Set(d.map(s => s.studentId + s.contentArea)).size;
+        const elaCount = d.filter(s => s.contentArea === 'ELA').length;
+        const mathCount = d.filter(s => s.contentArea === 'Math').length;
+        const needsRecoding = d.filter(s => s.codingStatus === 'Needs Recoding').length;
+        const notEnrolled = d.filter(s => s.codingStatus === 'Not Enrolled').length;
+        const correctlyCodedPct = d.length > 0 ? (d.filter(s => s.codingStatus === 'Correctly Coded').length / d.length * 100).toFixed(1) : 0;
+
+        document.getElementById('kpi-overview').innerHTML = `
+            <div class="kpi-card info">
+                <div class="kpi-label">Eligible Student Records</div>
+                <div class="kpi-value">${d.length.toLocaleString()}</div>
+                <div class="kpi-sub">${uniqueStudents.toLocaleString()} unique students across EIP &amp; REP</div>
+            </div>
+            <div class="kpi-card ela">
+                <div class="kpi-label">ELA Eligible</div>
+                <div class="kpi-value">${elaCount.toLocaleString()}</div>
+                <div class="kpi-sub">${(elaCount / (d.length || 1) * 100).toFixed(0)}% of eligible records</div>
+            </div>
+            <div class="kpi-card math">
+                <div class="kpi-label">Math Eligible</div>
+                <div class="kpi-value">${mathCount.toLocaleString()}</div>
+                <div class="kpi-sub">${(mathCount / (d.length || 1) * 100).toFixed(0)}% of eligible records</div>
+            </div>
+            <div class="kpi-card alert">
+                <div class="kpi-label">Action Required</div>
+                <div class="kpi-value">${(needsRecoding + notEnrolled).toLocaleString()}</div>
+                <div class="kpi-sub">${needsRecoding} need recoding &bull; ${notEnrolled} not enrolled</div>
+            </div>
+            <div class="kpi-card funding">
+                <div class="kpi-label">Coding Accuracy</div>
+                <div class="kpi-value">${correctlyCodedPct}%</div>
+                <div class="kpi-sub">Correctly coded with .1 designation</div>
+            </div>
+        `;
+    }
+
+    renderOverviewCharts() {
+        const d = this.filteredData;
+
+        // Chart 1: Eligible by School (grouped bar: ELA vs Math)
+        const schoolNames = [...new Set(d.map(s => s.school))].sort();
+        const elaBySchool = schoolNames.map(s => d.filter(r => r.school === s && r.contentArea === 'ELA').length);
+        const mathBySchool = schoolNames.map(s => d.filter(r => r.school === s && r.contentArea === 'Math').length);
+
+        if (this.charts.schoolEligible) this.charts.schoolEligible.destroy();
+        this.charts.schoolEligible = new Chart(document.getElementById('chart-school-eligible'), {
+            type: 'bar',
+            data: {
+                labels: schoolNames.map(s => s.replace(' Elementary', ' Elem').replace(' Middle', ' Mid').replace(' High', '')),
+                datasets: [
+                    { label: 'ELA', data: elaBySchool, backgroundColor: '#1565C0CC', borderRadius: 3 },
+                    { label: 'Math', data: mathBySchool, backgroundColor: '#E65100CC', borderRadius: 3 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { legend: { position: 'top', labels: { usePointStyle: true, padding: 15 } } },
+                scales: {
+                    x: { beginAtZero: true, grid: { display: true } },
+                    y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                }
+            }
+        });
+
+        // Chart 2: Coding Status Doughnut
+        const statuses = ['Correctly Coded', 'Needs Recoding', 'Not Enrolled'];
+        const statusCounts = statuses.map(s => d.filter(r => r.codingStatus === s).length);
+
+        if (this.charts.codingStatus) this.charts.codingStatus.destroy();
+        this.charts.codingStatus = new Chart(document.getElementById('chart-coding-status'), {
+            type: 'doughnut',
+            data: {
+                labels: statuses,
+                datasets: [{
+                    data: statusCounts,
+                    backgroundColor: ['#2E7D32CC', '#F57F17CC', '#C62828CC'],
+                    borderColor: '#fff', borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, cutout: '60%',
+                plugins: {
+                    legend: { position: 'right', labels: { usePointStyle: true, padding: 15, font: { size: 12 } } },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => {
+                                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                return `${ctx.label}: ${ctx.parsed} (${(ctx.parsed / total * 100).toFixed(1)}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Chart 3: Eligibility by grade level
+        const allGrades = ["K","1","2","3","4","5","6","7","8","9","10","11","12"];
+        const gradeLabels = allGrades.map(g => g === "K" ? "K" : g);
+        const elaByGrade = allGrades.map(g => d.filter(r => r.grade === g && r.contentArea === 'ELA').length);
+        const mathByGrade = allGrades.map(g => d.filter(r => r.grade === g && r.contentArea === 'Math').length);
+
+        if (this.charts.gradeEligible) this.charts.gradeEligible.destroy();
+        this.charts.gradeEligible = new Chart(document.getElementById('chart-grade-eligible'), {
+            type: 'bar',
+            data: {
+                labels: gradeLabels,
+                datasets: [
+                    { label: 'ELA', data: elaByGrade, backgroundColor: '#1565C0CC', borderRadius: 3 },
+                    { label: 'Math', data: mathByGrade, backgroundColor: '#E65100CC', borderRadius: 3 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'top', labels: { usePointStyle: true } } },
+                scales: {
+                    x: { grid: { display: false },
+                        title: { display: true, text: 'Grade Level', font: { size: 12 } } },
+                    y: { beginAtZero: true,
+                        title: { display: true, text: 'Eligible Students', font: { size: 12 } } }
+                }
+            }
+        });
+
+        // Chart 4: Assessment sources
+        const allAssessments = {};
+        d.forEach(r => {
+            r.qualifyingAssessments.split('; ').forEach(a => {
+                allAssessments[a] = (allAssessments[a] || 0) + 1;
+            });
+        });
+        const sortedAssessments = Object.entries(allAssessments).sort((a, b) => b[1] - a[1]);
+        const assessLabels = sortedAssessments.map(a => a[0]);
+        const assessCounts = sortedAssessments.map(a => a[1]);
+        const assessColors = ['#1565C0CC','#E65100CC','#6A1B9ACC','#2E7D32CC','#F57F17CC','#0277BDCC','#AD1457CC','#00695CCC'];
+
+        if (this.charts.assessmentSources) this.charts.assessmentSources.destroy();
+        this.charts.assessmentSources = new Chart(document.getElementById('chart-assessment-sources'), {
+            type: 'bar',
+            data: {
+                labels: assessLabels,
+                datasets: [{
+                    label: 'Times Used as Qualifier',
+                    data: assessCounts,
+                    backgroundColor: assessLabels.map((_, i) => assessColors[i % assessColors.length]),
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true },
+                    y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+                }
+            }
+        });
+    }
+
+    renderSchoolSummaryTable() {
+        const d = this.filteredData;
+        const schools = [...new Set(d.map(s => s.school))].sort();
+        const rows = schools.map(school => {
+            const sData = d.filter(r => r.school === school);
+            const meta = SCHOOLS.find(s => s.name === school);
+            const elaEligible = sData.filter(r => r.contentArea === 'ELA').length;
+            const mathEligible = sData.filter(r => r.contentArea === 'Math').length;
+            const correct = sData.filter(r => r.codingStatus === 'Correctly Coded').length;
+            const needsRecode = sData.filter(r => r.codingStatus === 'Needs Recoding').length;
+            const notEnrolled = sData.filter(r => r.codingStatus === 'Not Enrolled').length;
+            const pct = sData.length > 0 ? (correct / sData.length * 100).toFixed(1) : '0.0';
+            const capPct = meta ? (sData.length / meta.enrollment * 100).toFixed(1) : '—';
+            return { school, level: meta ? meta.level : '', isTitle1: meta ? meta.isTitle1 : false, total: sData.length, elaEligible, mathEligible, correct, needsRecode, notEnrolled, pct, capPct };
+        });
+
+        let html = `<table class="data-table"><thead><tr>
+            <th>School</th><th>Level</th><th>Total Eligible</th><th>ELA</th><th>Math</th>
+            <th>Correctly Coded</th><th>Needs Recoding</th><th>Not Enrolled</th><th>Accuracy</th><th>% of Enrollment</th>
+        </tr></thead><tbody>`;
+
+        rows.forEach(r => {
+            const accClass = parseFloat(r.pct) >= 80 ? 'badge-success' : parseFloat(r.pct) >= 60 ? 'badge-warning' : 'badge-danger';
+            html += `<tr>
+                <td><strong>${r.school}</strong>${r.isTitle1 ? ' <span class="pop-indicator pop-title1">Title I</span>' : ''}</td>
+                <td><span class="badge badge-info">${r.level}</span></td>
+                <td>${r.total}</td>
+                <td>${r.elaEligible}</td>
+                <td>${r.mathEligible}</td>
+                <td>${r.correct}</td>
+                <td>${r.needsRecode > 0 ? '<span class="badge badge-warning">' + r.needsRecode + '</span>' : '0'}</td>
+                <td>${r.notEnrolled > 0 ? '<span class="badge badge-danger">' + r.notEnrolled + '</span>' : '0'}</td>
+                <td><span class="badge ${accClass}">${r.pct}%</span></td>
+                <td>${r.capPct}%</td>
+            </tr>`;
+        });
+
+        html += '</tbody></table>';
+        document.getElementById('school-summary-table').innerHTML = html;
+    }
+
+    // --- SCHOOL TAB ---
+    renderSchoolTab() {
+        const d = this.filteredData;
+        const selectedSchool = document.getElementById('filter-school').value;
+        const schoolData = selectedSchool === 'all' ? d : d.filter(r => r.school === selectedSchool);
+        const meta = selectedSchool !== 'all' ? SCHOOLS.find(s => s.name === selectedSchool) : null;
+
+        // KPIs
+        const eipCount = schoolData.filter(r => r.program === 'EIP').length;
+        const repCount = schoolData.filter(r => r.program === 'REP').length;
+        const codedCorrect = schoolData.filter(r => r.codingStatus === 'Correctly Coded').length;
+        const totalSegments = schoolData.reduce((sum, r) => sum + r.segments, 0);
+
+        let capInfo = '';
+        if (meta && meta.level !== 'Elementary') {
+            const capLimit = Math.round(meta.enrollment * 0.35);
+            const used = schoolData.length;
+            const capPct = (used / capLimit * 100).toFixed(0);
+            const barColor = parseInt(capPct) > 90 ? '#C62828' : parseInt(capPct) > 70 ? '#F57F17' : '#2E7D32';
+            capInfo = `<div class="kpi-card info">
+                <div class="kpi-label">REP Cap (35%)</div>
+                <div class="kpi-value">${used} / ${capLimit}</div>
+                <div class="kpi-sub">${capPct}% of 35% cap used</div>
+                <div class="cap-bar"><div class="cap-bar-fill" style="width:${Math.min(100, capPct)}%;background:${barColor};"></div></div>
+            </div>`;
+        }
+
+        document.getElementById('kpi-school').innerHTML = `
+            <div class="kpi-card ela">
+                <div class="kpi-label">EIP Students (K-5)</div>
+                <div class="kpi-value">${eipCount}</div>
+            </div>
+            <div class="kpi-card math">
+                <div class="kpi-label">REP Students (6-12)</div>
+                <div class="kpi-value">${repCount}</div>
+            </div>
+            <div class="kpi-card funding">
+                <div class="kpi-label">Correctly Coded</div>
+                <div class="kpi-value">${codedCorrect}</div>
+                <div class="kpi-sub">of ${schoolData.length} total</div>
+            </div>
+            <div class="kpi-card info">
+                <div class="kpi-label">Active Segments</div>
+                <div class="kpi-value">${totalSegments}</div>
+                <div class="kpi-sub">Funded instructional segments</div>
+            </div>
+            ${capInfo}
+        `;
+
+        // Grade breakdown chart
+        const grades = [...new Set(schoolData.map(r => r.grade))].sort((a, b) => {
+            return (a === "K" ? -1 : parseInt(a)) - (b === "K" ? -1 : parseInt(b));
+        });
+        const eligible = grades.map(g => schoolData.filter(r => r.grade === g).length);
+        const coded = grades.map(g => schoolData.filter(r => r.grade === g && r.codingStatus === 'Correctly Coded').length);
+
+        if (this.charts.schoolGrade) this.charts.schoolGrade.destroy();
+        this.charts.schoolGrade = new Chart(document.getElementById('chart-school-grade'), {
+            type: 'bar',
+            data: {
+                labels: grades.map(g => g === "K" ? "K" : `Gr ${g}`),
+                datasets: [
+                    { label: 'Eligible', data: eligible, backgroundColor: '#1565C0CC', borderRadius: 3 },
+                    { label: 'Correctly Coded (.1)', data: coded, backgroundColor: '#2E7D32CC', borderRadius: 3 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'top', labels: { usePointStyle: true } } },
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
+            }
+        });
+
+        // Cap utilization chart (for REP schools)
+        const repSchools = SCHOOLS.filter(s => s.level !== 'Elementary');
+        const capLabels = repSchools.map(s => s.name.replace(' Middle', ' Mid').replace(' High', ''));
+        const capPcts = repSchools.map(s => {
+            const sStudents = this.rawData.filter(r => r.school === s.name);
+            const capLimit = s.enrollment * 0.35;
+            return Math.min(100, (sStudents.length / capLimit * 100));
+        });
+
+        if (this.charts.capUtil) this.charts.capUtil.destroy();
+        this.charts.capUtil = new Chart(document.getElementById('chart-cap-util'), {
+            type: 'bar',
+            data: {
+                labels: capLabels,
+                datasets: [{
+                    label: '% of 35% Cap Used',
+                    data: capPcts,
+                    backgroundColor: capPcts.map(p => p > 90 ? '#C62828CC' : p > 70 ? '#F57F17CC' : '#2E7D32CC'),
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, max: 100,
+                        ticks: { callback: v => v + '%' },
+                        title: { display: true, text: 'Cap Utilization %' }
+                    },
+                    y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                }
+            }
+        });
+
+        // Grade detail table
+        let gtHtml = `<table class="data-table"><thead><tr>
+            <th>Grade</th><th>Program</th><th>ELA Eligible</th><th>Math Eligible</th>
+            <th>Correctly Coded</th><th>Needs Recoding</th><th>Not Enrolled</th><th>Segments Active</th>
+        </tr></thead><tbody>`;
+
+        grades.forEach(g => {
+            const gData = schoolData.filter(r => r.grade === g);
+            const prog = gData[0]?.program || '—';
+            gtHtml += `<tr>
+                <td><strong>${g === "K" ? "Kindergarten" : "Grade " + g}</strong></td>
+                <td><span class="badge ${prog === 'EIP' ? 'badge-ela' : 'badge-math'}">${prog}</span></td>
+                <td>${gData.filter(r => r.contentArea === 'ELA').length}</td>
+                <td>${gData.filter(r => r.contentArea === 'Math').length}</td>
+                <td>${gData.filter(r => r.codingStatus === 'Correctly Coded').length}</td>
+                <td>${gData.filter(r => r.codingStatus === 'Needs Recoding').length}</td>
+                <td>${gData.filter(r => r.codingStatus === 'Not Enrolled').length}</td>
+                <td>${gData.reduce((s, r) => s + r.segments, 0)}</td>
+            </tr>`;
+        });
+
+        gtHtml += '</tbody></table>';
+        document.getElementById('school-grade-table').innerHTML = gtHtml;
+    }
+
+    // --- STUDENT ACTIONS TAB ---
+    renderStudentKPIs() {
+        const d = this.filteredData;
+        const needsRecode = d.filter(r => r.codingStatus === 'Needs Recoding');
+        const notEnrolled = d.filter(r => r.codingStatus === 'Not Enrolled');
+
+        document.getElementById('kpi-students').innerHTML = `
+            <div class="kpi-card alert">
+                <div class="kpi-label">Needs Course Code Change (.0 &rarr; .1)</div>
+                <div class="kpi-value">${needsRecode.length}</div>
+                <div class="kpi-sub">Students coded in general ed but eligible for EIP/REP</div>
+            </div>
+            <div class="kpi-card" style="border-left-color:#C62828;">
+                <div class="kpi-label">Not Enrolled in Qualifying Course</div>
+                <div class="kpi-value">${notEnrolled.length}</div>
+                <div class="kpi-sub">Eligible students not scheduled in EIP/REP class</div>
+            </div>
+            <div class="kpi-card info">
+                <div class="kpi-label">Total Action Items</div>
+                <div class="kpi-value">${(needsRecode.length + notEnrolled.length)}</div>
+                <div class="kpi-sub">Across ${new Set([...needsRecode, ...notEnrolled].map(r => r.school)).size} schools</div>
+            </div>
+        `;
+    }
+
+    renderStudentTable() {
+        const d = this.filteredData;
+        const search = (document.getElementById('student-search')?.value || '').toLowerCase();
+
+        let actionItems = d.filter(r => r.codingStatus !== 'Correctly Coded');
+        if (search) {
+            actionItems = actionItems.filter(r =>
+                r.name.toLowerCase().includes(search) ||
+                r.studentId.toLowerCase().includes(search) ||
+                r.school.toLowerCase().includes(search)
+            );
+        }
+
+        // Sort
+        actionItems.sort((a, b) => {
+            let aVal = a[this.studentSortCol];
+            let bVal = b[this.studentSortCol];
+            if (typeof aVal === 'string') aVal = aVal.toLowerCase();
+            if (typeof bVal === 'string') bVal = bVal.toLowerCase();
+            const cmp = aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+            return this.studentSortDir === 'asc' ? cmp : -cmp;
+        });
+
+        const totalItems = actionItems.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / this.studentPageSize));
+        this.studentPage = Math.min(this.studentPage, totalPages - 1);
+        const start = this.studentPage * this.studentPageSize;
+        const pageData = actionItems.slice(start, start + this.studentPageSize);
+
+        const arrow = (col) => {
+            if (this.studentSortCol !== col) return '';
+            return this.studentSortDir === 'asc' ? ' &#9650;' : ' &#9660;';
+        };
+
+        let html = `<table class="data-table"><thead><tr>
+            <th onclick="dashboard.sortStudents('name')">Student${arrow('name')}</th>
+            <th onclick="dashboard.sortStudents('studentId')">ID${arrow('studentId')}</th>
+            <th onclick="dashboard.sortStudents('school')">School${arrow('school')}</th>
+            <th onclick="dashboard.sortStudents('grade')">Grade${arrow('grade')}</th>
+            <th onclick="dashboard.sortStudents('contentArea')">Content${arrow('contentArea')}</th>
+            <th onclick="dashboard.sortStudents('codingStatus')">Status${arrow('codingStatus')}</th>
+            <th>Current Code</th>
+            <th>Correct Code</th>
+            <th>Qualifying Assessments</th>
+            <th>Recommended Action</th>
+        </tr></thead><tbody>`;
+
+        pageData.forEach(r => {
+            const statusClass = r.codingStatus === 'Needs Recoding' ? 'badge-warning' : 'badge-danger';
+            const contentClass = r.contentArea === 'ELA' ? 'badge-ela' : 'badge-math';
+
+            // Build action text based on population type
+            const t1Note = r.isTitle1REP ? ' [Title I &mdash; 1 data point required]' : '';
+            let action;
+            if (r.populationType === 'SWD') {
+                action = `Change ${r.currentCode || '.0'} &rarr; ${r.correctCode} (.8 SpEd) in IC`;
+            } else if (r.populationType === 'Gifted') {
+                action = `Change ${r.currentCode || '.0'} &rarr; ${r.correctCode} (.2 Gifted) in IC`;
+            } else if (r.codingStatus === 'Needs Recoding') {
+                action = `Change ${r.currentCode} &rarr; ${r.correctCode} (.1 ${r.program}) in IC${t1Note}`;
+            } else {
+                action = `Enroll in ${r.program} ${r.contentArea} class (code ${r.correctCode})${t1Note}`;
+            }
+
+            // Population indicator badges
+            let popBadges = '';
+            if (r.isSWD) popBadges += '<span class="pop-indicator pop-swd">SWD</span>';
+            if (r.isGifted) popBadges += '<span class="pop-indicator pop-gifted">GIFTED</span>';
+            if (r.isESOL) popBadges += '<span class="pop-indicator pop-esol">ESOL</span>';
+            if (r.isCTAE) popBadges += '<span class="pop-indicator pop-ctae">CTAE</span>';
+            if (r.isTitle1REP) popBadges += '<span class="pop-indicator pop-title1">T1</span>';
+
+            html += `<tr>
+                <td><strong>${r.name}</strong>${popBadges}</td>
+                <td style="font-family:monospace;font-size:11px;">${r.studentId}</td>
+                <td>${r.school}</td>
+                <td>${r.grade === "K" ? "K" : r.grade}</td>
+                <td><span class="badge ${contentClass}">${r.contentArea}</span></td>
+                <td><span class="badge ${statusClass}">${r.codingStatus}</span></td>
+                <td style="font-family:monospace;">${r.currentCode}</td>
+                <td style="font-family:monospace;font-weight:600;">${r.correctCode}</td>
+                <td style="font-size:11px;">${r.qualifyingAssessments}</td>
+                <td style="font-size:12px;">${action}</td>
+            </tr>`;
+        });
+
+        html += '</tbody></table>';
+        document.getElementById('student-action-table').innerHTML = html;
+
+        // Pagination
+        let pagHtml = `<span>Showing ${totalItems > 0 ? start + 1 : 0}-${Math.min(start + this.studentPageSize, totalItems)} of ${totalItems} action items</span>`;
+        pagHtml += `<div class="page-btns">
+            <button ${this.studentPage === 0 ? 'disabled' : ''} onclick="dashboard.studentPage=0;dashboard.renderStudentTable();">&laquo;</button>
+            <button ${this.studentPage === 0 ? 'disabled' : ''} onclick="dashboard.studentPage--;dashboard.renderStudentTable();">&lsaquo; Prev</button>
+            <button ${this.studentPage >= totalPages - 1 ? 'disabled' : ''} onclick="dashboard.studentPage++;dashboard.renderStudentTable();">Next &rsaquo;</button>
+            <button ${this.studentPage >= totalPages - 1 ? 'disabled' : ''} onclick="dashboard.studentPage=${totalPages - 1};dashboard.renderStudentTable();">&raquo;</button>
+        </div>`;
+        document.getElementById('student-pagination').innerHTML = pagHtml;
+    }
+
+    sortStudents(col) {
+        if (this.studentSortCol === col) {
+            this.studentSortDir = this.studentSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.studentSortCol = col;
+            this.studentSortDir = 'asc';
+        }
+        this.renderStudentTable();
+    }
+
+    // --- FUNDING TAB ---
+    renderFundingTab() {
+        this.recalcFunding();
+    }
+
+    recalcFunding() {
+        const d = this.filteredData;
+        const baseFTE = parseFloat(document.getElementById('param-base-fte').value) || 2908;
+        const eipWeight = parseFloat(document.getElementById('param-eip-weight').value) || 1.3012;
+        const repWeight = parseFloat(document.getElementById('param-rep-weight').value) || 1.3012;
+        const genWeight = parseFloat(document.getElementById('param-gen-weight').value) || 1.0000;
+
+        // Per-student incremental funding: base FTE amount × (program weight - general weight)
+        // This is the additional funding generated when a student is coded .1 instead of .0
+        const eipPerSegment = baseFTE * (eipWeight - genWeight);
+        const repPerSegment = baseFTE * (repWeight - genWeight);
+
+        // Revenue at risk = students not correctly coded * estimated segment value
+        const needsRecode = d.filter(r => r.codingStatus === 'Needs Recoding');
+        const notEnrolled = d.filter(r => r.codingStatus === 'Not Enrolled');
+
+        let totalAtRisk = 0;
+        [...needsRecode, ...notEnrolled].forEach(r => {
+            const perSeg = r.program === 'EIP' ? eipPerSegment : repPerSegment;
+            totalAtRisk += perSeg; // At least 1 segment of lost funding
+        });
+
+        const totalCaptured = d.filter(r => r.codingStatus === 'Correctly Coded').reduce((sum, r) => {
+            const perSeg = r.program === 'EIP' ? eipPerSegment : repPerSegment;
+            return sum + (perSeg * Math.max(1, r.segments));
+        }, 0);
+
+        const captureRate = (totalCaptured / (totalCaptured + totalAtRisk) * 100) || 0;
+
+        document.getElementById('kpi-funding').innerHTML = `
+            <div class="kpi-card funding">
+                <div class="kpi-label">Estimated Additional Revenue Captured</div>
+                <div class="kpi-value">$${Math.round(totalCaptured).toLocaleString()}</div>
+                <div class="kpi-sub">From correctly coded EIP/REP students</div>
+            </div>
+            <div class="kpi-card alert">
+                <div class="kpi-label">Estimated Revenue at Risk</div>
+                <div class="kpi-value">$${Math.round(totalAtRisk).toLocaleString()}</div>
+                <div class="kpi-sub">${needsRecode.length + notEnrolled.length} students not generating EIP/REP weight</div>
+            </div>
+            <div class="kpi-card info">
+                <div class="kpi-label">Funding Capture Rate</div>
+                <div class="kpi-value">${captureRate.toFixed(1)}%</div>
+                <div class="kpi-sub">Of potential EIP/REP weighted funding</div>
+            </div>
+            <div class="kpi-card" style="border-left-color:var(--color-both);">
+                <div class="kpi-label">EIP Add'l per Segment</div>
+                <div class="kpi-value">$${Math.round(eipPerSegment).toLocaleString()}</div>
+                <div class="kpi-sub">Incremental over general ed weight</div>
+            </div>
+            <div class="kpi-card" style="border-left-color:var(--color-both);">
+                <div class="kpi-label">REP Add'l per Segment</div>
+                <div class="kpi-value">$${Math.round(repPerSegment).toLocaleString()}</div>
+                <div class="kpi-sub">Incremental over general ed weight</div>
+            </div>
+        `;
+
+        // Revenue at risk by school chart
+        const schools = [...new Set(d.map(r => r.school))].sort();
+        const riskBySchool = schools.map(s => {
+            const sData = d.filter(r => r.school === s && r.codingStatus !== 'Correctly Coded');
+            return sData.reduce((sum, r) => {
+                return sum + (r.program === 'EIP' ? eipPerSegment : repPerSegment);
+            }, 0);
+        });
+
+        if (this.charts.revenueRisk) this.charts.revenueRisk.destroy();
+        this.charts.revenueRisk = new Chart(document.getElementById('chart-revenue-risk'), {
+            type: 'bar',
+            data: {
+                labels: schools.map(s => s.replace(' Elementary', ' Elem').replace(' Middle', ' Mid').replace(' High', '')),
+                datasets: [{
+                    label: 'Revenue at Risk ($)',
+                    data: riskBySchool,
+                    backgroundColor: riskBySchool.map(v => v > 5000 ? '#C62828CC' : v > 2000 ? '#F57F17CC' : '#2E7D32CC'),
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true,
+                        ticks: { callback: v => '$' + v.toLocaleString() } },
+                    y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                }
+            }
+        });
+
+        // Capture rate by program
+        const programs = ['EIP', 'REP'];
+        const capturedByProg = programs.map(p => {
+            const pData = d.filter(r => r.program === p && r.codingStatus === 'Correctly Coded');
+            return pData.length;
+        });
+        const totalByProg = programs.map(p => d.filter(r => r.program === p).length);
+        const rateByProg = programs.map((_, i) => totalByProg[i] > 0 ? (capturedByProg[i] / totalByProg[i] * 100) : 0);
+
+        if (this.charts.captureRate) this.charts.captureRate.destroy();
+        this.charts.captureRate = new Chart(document.getElementById('chart-capture-rate'), {
+            type: 'bar',
+            data: {
+                labels: ['EIP (K-5)', 'REP (6-12)'],
+                datasets: [
+                    { label: 'Correctly Coded', data: capturedByProg, backgroundColor: '#2E7D32CC', borderRadius: 4 },
+                    { label: 'Needs Action', data: totalByProg.map((t, i) => t - capturedByProg[i]), backgroundColor: '#C62828CC', borderRadius: 4 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { usePointStyle: true } },
+                    tooltip: {
+                        callbacks: {
+                            afterBody: (items) => {
+                                const idx = items[0].dataIndex;
+                                return `Capture Rate: ${rateByProg[idx].toFixed(1)}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Students' } }
+                }
+            }
+        });
+
+        // Funding table
+        let ftHtml = `<table class="data-table"><thead><tr>
+            <th>School</th><th>Level</th><th>Program</th><th>Eligible</th><th>Coded Correctly</th>
+            <th>Missing</th><th>Revenue Captured</th><th>Revenue at Risk</th><th>Capture Rate</th>
+        </tr></thead><tbody>`;
+
+        schools.forEach(s => {
+            const sData = d.filter(r => r.school === s);
+            const meta = SCHOOLS.find(sc => sc.name === s);
+            const prog = meta?.level === 'Elementary' ? 'EIP' : 'REP';
+            const perSeg = prog === 'EIP' ? eipPerSegment : repPerSegment;
+            const correct = sData.filter(r => r.codingStatus === 'Correctly Coded');
+            const missing = sData.filter(r => r.codingStatus !== 'Correctly Coded');
+            const captured = correct.reduce((sum, r) => sum + perSeg * Math.max(1, r.segments), 0);
+            const atRisk = missing.length * perSeg;
+            const rate = sData.length > 0 ? (correct.length / sData.length * 100).toFixed(1) : '0.0';
+            const rateClass = parseFloat(rate) >= 80 ? 'badge-success' : parseFloat(rate) >= 60 ? 'badge-warning' : 'badge-danger';
+
+            ftHtml += `<tr>
+                <td><strong>${s}</strong></td>
+                <td>${meta?.level || ''}</td>
+                <td><span class="badge ${prog === 'EIP' ? 'badge-ela' : 'badge-math'}">${prog}</span></td>
+                <td>${sData.length}</td>
+                <td>${correct.length}</td>
+                <td>${missing.length > 0 ? '<span class="badge badge-danger">' + missing.length + '</span>' : '0'}</td>
+                <td style="color:var(--color-success);font-weight:600;">$${Math.round(captured).toLocaleString()}</td>
+                <td style="color:var(--color-danger);font-weight:600;">${atRisk > 0 ? '$' + Math.round(atRisk).toLocaleString() : '$0'}</td>
+                <td><span class="badge ${rateClass}">${rate}%</span></td>
+            </tr>`;
+        });
+
+        ftHtml += '</tbody></table>';
+        document.getElementById('funding-table').innerHTML = ftHtml;
+    }
+
+    // --- SPECIAL POPULATIONS TAB ---
+    renderSpecialPopulations() {
+        const d = this.rawData; // Use rawData for populations since these span all filters
+        this.renderSWDSection(d);
+        this.renderGiftedSection(d);
+        this.renderESOLSection(d);
+        this.renderCTAESection(d);
+    }
+
+    renderSWDSection(allData) {
+        const swdStudents = allData.filter(r => r.isSWD);
+        const swdTotal = new Set(swdStudents.map(r => r.studentId)).size;
+        const swdCorrect = swdStudents.filter(r => r.populationType === 'SWD' && r.codingStatus === 'Correctly Coded').length;
+        const swdIssues = swdStudents.filter(r => r.populationType === 'SWD' && r.codingStatus !== 'Correctly Coded');
+        const mathOnly = new Set(swdStudents.filter(r => r.swdSubjects.length === 1 && r.swdSubjects[0] === 'Math').map(r => r.studentId)).size;
+        const elaOnly = new Set(swdStudents.filter(r => r.swdSubjects.length === 1 && r.swdSubjects[0] === 'ELA').map(r => r.studentId)).size;
+        const bothSubj = new Set(swdStudents.filter(r => r.swdSubjects.length === 2).map(r => r.studentId)).size;
+        // SWD students who are eligible for EIP/REP in their non-covered subject
+        const swdAlsoEIPREP = swdStudents.filter(r => r.isSWD && r.populationType === 'EIP/REP');
+
+        document.getElementById('kpi-swd').innerHTML = `
+            <div class="kpi-card" style="border-left-color:#880E4F;">
+                <div class="kpi-label">Total SWD Students</div>
+                <div class="kpi-value">${swdTotal}</div>
+                <div class="kpi-sub">${(swdTotal / new Set(allData.map(r=>r.studentId)).size * 100).toFixed(1)}% of student population</div>
+            </div>
+            <div class="kpi-card funding">
+                <div class="kpi-label">Correctly Coded (.8/.9)</div>
+                <div class="kpi-value">${swdCorrect}</div>
+                <div class="kpi-sub">of ${swdStudents.filter(r=>r.populationType==='SWD').length} SWD subject records</div>
+            </div>
+            <div class="kpi-card alert">
+                <div class="kpi-label">Coding Issues</div>
+                <div class="kpi-value">${swdIssues.length}</div>
+                <div class="kpi-sub">SWD students coded .0 instead of .8/.9</div>
+            </div>
+            <div class="kpi-card info">
+                <div class="kpi-label">SWD + EIP/REP Eligible</div>
+                <div class="kpi-value">${swdAlsoEIPREP.length}</div>
+                <div class="kpi-sub">SWD in one subject, EIP/REP eligible in the other</div>
+            </div>
+        `;
+
+        // SWD by school chart
+        const schools = [...new Set(swdStudents.map(r => r.school))].sort();
+        const swdBySchool = schools.map(s => new Set(swdStudents.filter(r => r.school === s).map(r => r.studentId)).size);
+
+        if (this.charts.swdSchool) this.charts.swdSchool.destroy();
+        this.charts.swdSchool = new Chart(document.getElementById('chart-swd-school'), {
+            type: 'bar',
+            data: {
+                labels: schools.map(s => s.replace(' Elementary',' Elem').replace(' Middle',' Mid').replace(' High','')),
+                datasets: [{
+                    label: 'SWD Students',
+                    data: swdBySchool,
+                    backgroundColor: '#880E4FCC',
+                    borderRadius: 3
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true }, y: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+            }
+        });
+
+        // SWD subject coverage doughnut
+        if (this.charts.swdSubjects) this.charts.swdSubjects.destroy();
+        this.charts.swdSubjects = new Chart(document.getElementById('chart-swd-subjects'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Math Only (.8)', 'ELA Only (.8)', 'Both Subjects (.8)'],
+                datasets: [{ data: [mathOnly, elaOnly, bothSubj], backgroundColor: ['#E65100CC','#1565C0CC','#880E4FCC'], borderColor: '#fff', borderWidth: 2 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, cutout: '60%',
+                plugins: { legend: { position: 'right', labels: { usePointStyle: true, font: { size: 12 } } } }
+            }
+        });
+
+        // SWD action table
+        let html = `<table class="data-table"><thead><tr>
+            <th>Student</th><th>School</th><th>Grade</th><th>IEP Subjects</th><th>Current Code</th><th>Correct Code</th><th>Also EIP/REP Eligible?</th><th>Action</th>
+        </tr></thead><tbody>`;
+        swdIssues.slice(0, 50).forEach(r => {
+            const alsoEligible = r.isSWD && allData.some(s => s.studentId === r.studentId && s.populationType === 'EIP/REP');
+            html += `<tr>
+                <td><strong>${r.name}</strong></td><td>${r.school}</td><td>${r.grade}</td>
+                <td><span class="badge badge-swd">${r.swdSubjects.join(' & ')}</span></td>
+                <td style="font-family:monospace;">${r.currentCode}</td>
+                <td style="font-family:monospace;font-weight:600;">${r.correctCode}</td>
+                <td>${alsoEligible ? '<span class="badge badge-info">Yes — other subject</span>' : 'No'}</td>
+                <td>Change to .8 (${r.contentArea} SpEd)</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        if (swdIssues.length > 50) html += `<p style="font-size:12px;color:var(--text-secondary);margin-top:8px;">Showing 50 of ${swdIssues.length} issues. Export full list via Student Actions tab.</p>`;
+        document.getElementById('swd-action-table').innerHTML = html;
+    }
+
+    renderGiftedSection(allData) {
+        const gifted = allData.filter(r => r.isGifted);
+        const giftedTotal = new Set(gifted.map(r => r.studentId)).size;
+        const giftedCorrect = gifted.filter(r => r.codingStatus === 'Correctly Coded').length;
+        const giftedIssues = gifted.filter(r => r.codingStatus !== 'Correctly Coded');
+        const byMAP = gifted.filter(r => r.giftedSource === 'MAP >= 90th %ile').length;
+        const byTest = gifted.filter(r => r.giftedSource === 'Gifted Test').length;
+
+        document.getElementById('kpi-gifted').innerHTML = `
+            <div class="kpi-card" style="border-left-color:#283593;">
+                <div class="kpi-label">Gifted Students</div>
+                <div class="kpi-value">${giftedTotal}</div>
+                <div class="kpi-sub">${(giftedTotal / new Set(allData.map(r=>r.studentId)).size * 100).toFixed(1)}% of population</div>
+            </div>
+            <div class="kpi-card funding">
+                <div class="kpi-label">Correctly Coded (.2)</div>
+                <div class="kpi-value">${giftedCorrect}</div>
+                <div class="kpi-sub">of ${gifted.length} gifted subject records</div>
+            </div>
+            <div class="kpi-card alert">
+                <div class="kpi-label">Coding Issues</div>
+                <div class="kpi-value">${giftedIssues.length}</div>
+                <div class="kpi-sub">Gifted students coded .0 instead of .2</div>
+            </div>
+        `;
+
+        // Gifted by school
+        const schools = [...new Set(gifted.map(r => r.school))].sort();
+        const correctBySchool = schools.map(s => gifted.filter(r => r.school === s && r.codingStatus === 'Correctly Coded').length);
+        const issuesBySchool = schools.map(s => gifted.filter(r => r.school === s && r.codingStatus !== 'Correctly Coded').length);
+
+        if (this.charts.giftedSchool) this.charts.giftedSchool.destroy();
+        this.charts.giftedSchool = new Chart(document.getElementById('chart-gifted-school'), {
+            type: 'bar',
+            data: {
+                labels: schools.map(s => s.replace(' Elementary',' Elem').replace(' Middle',' Mid').replace(' High','')),
+                datasets: [
+                    { label: 'Correctly Coded', data: correctBySchool, backgroundColor: '#2E7D32CC', borderRadius: 3 },
+                    { label: 'Needs Recoding', data: issuesBySchool, backgroundColor: '#C62828CC', borderRadius: 3 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                plugins: { legend: { position: 'top', labels: { usePointStyle: true } } },
+                scales: { x: { stacked: true, beginAtZero: true }, y: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } } }
+            }
+        });
+
+        // Gifted source doughnut
+        if (this.charts.giftedSource) this.charts.giftedSource.destroy();
+        this.charts.giftedSource = new Chart(document.getElementById('chart-gifted-source'), {
+            type: 'doughnut',
+            data: {
+                labels: ['MAP >= 90th %ile', 'Gifted Test'],
+                datasets: [{ data: [byMAP, byTest], backgroundColor: ['#283593CC','#5C6BC0CC'], borderColor: '#fff', borderWidth: 2 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, cutout: '60%',
+                plugins: { legend: { position: 'right', labels: { usePointStyle: true, font: { size: 12 } } } }
+            }
+        });
+
+        // Gifted action table
+        let html = `<table class="data-table"><thead><tr>
+            <th>Student</th><th>School</th><th>Grade</th><th>Content</th><th>Qualification</th><th>Current Code</th><th>Correct Code</th><th>Action</th>
+        </tr></thead><tbody>`;
+        giftedIssues.slice(0, 50).forEach(r => {
+            html += `<tr>
+                <td><strong>${r.name}</strong></td><td>${r.school}</td><td>${r.grade}</td>
+                <td><span class="badge ${r.contentArea==='ELA'?'badge-ela':'badge-math'}">${r.contentArea}</span></td>
+                <td>${r.giftedSource}</td>
+                <td style="font-family:monospace;">${r.currentCode}</td>
+                <td style="font-family:monospace;font-weight:600;">${r.correctCode}</td>
+                <td>Change to .2 (Gifted)</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('gifted-action-table').innerHTML = html;
+    }
+
+    renderESOLSection(allData) {
+        const esol = allData.filter(r => r.isESOL);
+        const esolTotal = new Set(esol.map(r => r.studentId)).size;
+        const esolCorrect = new Set(esol.filter(r => r.esolCorrectlyCoded).map(r => r.studentId)).size;
+        const esolIssues = [...new Map(esol.filter(r => !r.esolCorrectlyCoded).map(r => [r.studentId, r])).values()];
+        const esolAlsoEIPREP = new Set(esol.filter(r => r.populationType === 'EIP/REP').map(r => r.studentId)).size;
+
+        document.getElementById('kpi-esol').innerHTML = `
+            <div class="kpi-card" style="border-left-color:#00695C;">
+                <div class="kpi-label">ESOL Students</div>
+                <div class="kpi-value">${esolTotal}</div>
+                <div class="kpi-sub">${(esolTotal / new Set(allData.map(r=>r.studentId)).size * 100).toFixed(1)}% of population</div>
+            </div>
+            <div class="kpi-card funding">
+                <div class="kpi-label">Program Coded Correctly</div>
+                <div class="kpi-value">${esolCorrect}</div>
+                <div class="kpi-sub">ESOL program code assigned</div>
+            </div>
+            <div class="kpi-card alert">
+                <div class="kpi-label">Missing Program Code</div>
+                <div class="kpi-value">${esolIssues.length}</div>
+                <div class="kpi-sub">ESOL students without program coding</div>
+            </div>
+            <div class="kpi-card info">
+                <div class="kpi-label">ESOL + EIP/REP</div>
+                <div class="kpi-value">${esolAlsoEIPREP}</div>
+                <div class="kpi-sub">Dual-eligible for ESOL and EIP/REP</div>
+            </div>
+        `;
+
+        // ESOL by school
+        const schools = [...new Set(esol.map(r => r.school))].sort();
+        const esolBySchool = schools.map(s => new Set(esol.filter(r => r.school === s).map(r => r.studentId)).size);
+
+        if (this.charts.esolSchool) this.charts.esolSchool.destroy();
+        this.charts.esolSchool = new Chart(document.getElementById('chart-esol-school'), {
+            type: 'bar',
+            data: {
+                labels: schools.map(s => s.replace(' Elementary',' Elem').replace(' Middle',' Mid').replace(' High','')),
+                datasets: [{ label: 'ESOL Students', data: esolBySchool, backgroundColor: '#00695CCC', borderRadius: 3 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true }, y: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+            }
+        });
+
+        // ESOL status doughnut
+        if (this.charts.esolStatus) this.charts.esolStatus.destroy();
+        this.charts.esolStatus = new Chart(document.getElementById('chart-esol-status'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Correctly Coded', 'Missing Program Code'],
+                datasets: [{ data: [esolCorrect, esolIssues.length], backgroundColor: ['#2E7D32CC','#C62828CC'], borderColor: '#fff', borderWidth: 2 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, cutout: '60%',
+                plugins: { legend: { position: 'right', labels: { usePointStyle: true, font: { size: 12 } } } }
+            }
+        });
+
+        // ESOL action table
+        let html = `<table class="data-table"><thead><tr>
+            <th>Student</th><th>School</th><th>Grade</th><th>Also EIP/REP?</th><th>Action</th>
+        </tr></thead><tbody>`;
+        esolIssues.slice(0, 50).forEach(r => {
+            const alsoEIPREP = r.populationType === 'EIP/REP';
+            html += `<tr>
+                <td><strong>${r.name}</strong></td><td>${r.school}</td><td>${r.grade}</td>
+                <td>${alsoEIPREP ? '<span class="badge badge-info">Yes</span>' : 'No'}</td>
+                <td>Add ESOL program code in IC</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('esol-action-table').innerHTML = html;
+    }
+
+    renderCTAESection(allData) {
+        const ctae = allData.filter(r => r.isCTAE);
+        const ctaeTotal = new Set(ctae.map(r => r.studentId)).size;
+        const ctaeCorrect = new Set(ctae.filter(r => r.ctaeCorrectlyCoded).map(r => r.studentId)).size;
+        const ctaeIssues = [...new Map(ctae.filter(r => !r.ctaeCorrectlyCoded).map(r => [r.studentId, r])).values()];
+
+        // Count by type
+        const labOne = new Set(ctae.filter(r => r.ctaeType && r.ctaeType.includes('.4')).map(r => r.studentId)).size;
+        const labTwo = new Set(ctae.filter(r => r.ctaeType && r.ctaeType.includes('.5')).map(r => r.studentId)).size;
+        const wbl = new Set(ctae.filter(r => r.ctaeType && r.ctaeType.includes('.7')).map(r => r.studentId)).size;
+
+        document.getElementById('kpi-ctae').innerHTML = `
+            <div class="kpi-card" style="border-left-color:#E65100;">
+                <div class="kpi-label">CTAE Students</div>
+                <div class="kpi-value">${ctaeTotal}</div>
+                <div class="kpi-sub">Grades 6-12 pathway participants</div>
+            </div>
+            <div class="kpi-card funding">
+                <div class="kpi-label">Correctly Coded</div>
+                <div class="kpi-value">${ctaeCorrect}</div>
+                <div class="kpi-sub">.4/.5/.7 designations verified</div>
+            </div>
+            <div class="kpi-card alert">
+                <div class="kpi-label">Coding Issues</div>
+                <div class="kpi-value">${ctaeIssues.length}</div>
+                <div class="kpi-sub">CTAE students missing lab/WBL codes</div>
+            </div>
+        `;
+
+        // CTAE by school
+        const schools = [...new Set(ctae.map(r => r.school))].sort();
+        const ctaeBySchool = schools.map(s => new Set(ctae.filter(r => r.school === s).map(r => r.studentId)).size);
+
+        if (this.charts.ctaeSchool) this.charts.ctaeSchool.destroy();
+        this.charts.ctaeSchool = new Chart(document.getElementById('chart-ctae-school'), {
+            type: 'bar',
+            data: {
+                labels: schools.map(s => s.replace(' Elementary',' Elem').replace(' Middle',' Mid').replace(' High','')),
+                datasets: [{ label: 'CTAE Students', data: ctaeBySchool, backgroundColor: '#E65100CC', borderRadius: 3 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true }, y: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+            }
+        });
+
+        // CTAE type distribution doughnut
+        if (this.charts.ctaeTypes) this.charts.ctaeTypes.destroy();
+        this.charts.ctaeTypes = new Chart(document.getElementById('chart-ctae-types'), {
+            type: 'doughnut',
+            data: {
+                labels: ['One-Hour Lab (.4)', 'Two-Hour Lab (.5)', 'Work-Based Learning (.7)'],
+                datasets: [{ data: [labOne, labTwo, wbl], backgroundColor: ['#E65100CC','#FF9800CC','#FFB74DCC'], borderColor: '#fff', borderWidth: 2 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, cutout: '60%',
+                plugins: { legend: { position: 'right', labels: { usePointStyle: true, font: { size: 12 } } } }
+            }
+        });
+
+        // CTAE action table
+        let html = `<table class="data-table"><thead><tr>
+            <th>Student</th><th>School</th><th>Grade</th><th>Pathway</th><th>Course Type</th><th>Action</th>
+        </tr></thead><tbody>`;
+        ctaeIssues.slice(0, 50).forEach(r => {
+            html += `<tr>
+                <td><strong>${r.name}</strong></td><td>${r.school}</td><td>${r.grade}</td>
+                <td>${r.ctaePathway || '—'}</td>
+                <td><span class="badge badge-ctae">${r.ctaeType || '—'}</span></td>
+                <td>Add CTAE ${r.ctaeType || 'pathway'} code in IC</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('ctae-action-table').innerHTML = html;
+    }
+
+    // --- EXPORT ---
+    exportCSV() {
+        const d = this.filteredData.filter(r => r.codingStatus !== 'Correctly Coded');
+        const headers = ['Student Name','Student ID','School','Grade','Program','Content Area','Coding Status','Current Code','Correct Code','Qualifying Assessments','Recommended Action'];
+        let csv = headers.join(',') + '\n';
+
+        d.forEach(r => {
+            const action = r.codingStatus === 'Needs Recoding'
+                ? `Change ${r.currentCode} to ${r.correctCode}`
+                : `Enroll in ${r.program} ${r.contentArea} class (${r.correctCode})`;
+            csv += [
+                `"${r.name}"`, r.studentId, `"${r.school}"`, r.grade, r.program, r.contentArea,
+                r.codingStatus, r.currentCode, r.correctCode,
+                `"${r.qualifyingAssessments}"`, `"${action}"`
+            ].join(',') + '\n';
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `HCSD_FTE_Action_Items_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+}
+
+// Tab switching
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    event.target.classList.add('active');
+    // Re-render for responsive charts
+    if (dashboard) {
+        requestAnimationFrame(() => {
+            Object.values(dashboard.charts).forEach(c => { if (c && c.resize) c.resize(); });
+        });
+    }
+}
+
+// Initialize
+const dashboard = new FTEDashboard(DATA);
+</script>
+</body>
+</html>
